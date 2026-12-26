@@ -1,0 +1,20 @@
+@import "tailwindcss";
+:root { color-scheme: light dark; --fundo:#f6f6f9; --painel:#fff; --texto:#181a2a; --suave:#6b6f85; --borda:#e8e8ef; --acento:#5b50d6; }
+@media (prefers-color-scheme: dark) { :root { --fundo:#101118; --painel:#181a24; --texto:#ecedf5; --suave:#989cb3; --borda:#2a2d3b; --acento:#7a70ee; } }
+@theme inline { --color-fundo:var(--fundo); --color-painel:var(--painel); --color-texto:var(--texto); --color-suave:var(--suave); --color-borda:var(--borda); --color-acento:var(--acento); }
+body { background: var(--fundo); color: var(--texto); }
+button, summary, select { cursor: pointer; }
+button:disabled { opacity: .3; cursor: default; }
+body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2 { letter-spacing: -0.02em; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+button, input, select { transition: border-color .15s, background-color .15s, filter .15s; }
+select { appearance: none; padding-right: 2.5rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .75rem center; background-size: 1rem; }
+/* Navegadores recentes permitem estilizar também a lista aberta. */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  ::picker(select) { border: 1px solid var(--borda); border-radius: 14px; padding: 6px; background: var(--painel); color: var(--texto); box-shadow: 0 12px 32px rgb(0 0 0 / .18); margin-block: 4px; }
+  option { padding: 8px 12px; border-radius: 9px; }
+  option:hover, option:checked { background: color-mix(in srgb, var(--acento) 14%, transparent); }
+}
