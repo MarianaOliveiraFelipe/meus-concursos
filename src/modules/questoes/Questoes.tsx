@@ -80,7 +80,7 @@ export function Questoes({ concurso, anotar }: { concurso: Concurso; anotar: (r:
   }
 
   const editar = (r: Registro) => {
-    setF({ ...r, feitas: String(r.total), certas: String(r.certas) })
+    setF({ ...r, topicoId: r.topicoId ?? 0, feitas: String(r.total), certas: String(r.certas) })
     setErro('')
     window.scrollTo({ top: 0 })
   }

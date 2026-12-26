@@ -97,7 +97,7 @@ export function Erros({ concurso, rascunho }: { concurso: Concurso; rascunho?: R
                       <td className={celula}>{texto(e.revisao)}</td>
                       <td className={celula} onClick={ev => ev.stopPropagation()}>
                         <div className="flex">
-                          <Icone nome="editar" rotulo="Editar" onClick={() => { setF({ ...e }); setAberto(true); window.scrollTo({ top: 0 }) }} />
+                          <Icone nome="editar" rotulo="Editar" onClick={() => { setF({ ...e, topicoId: e.topicoId }); setAberto(true); window.scrollTo({ top: 0 }) }} />
                           <Icone nome="excluir" rotulo="Excluir" onClick={async () => { if (await confirmar('Excluir este erro?')) db.erros.delete(e.id) }} />
                         </div>
                       </td>
