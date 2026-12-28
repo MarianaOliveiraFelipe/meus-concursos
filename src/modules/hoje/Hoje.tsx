@@ -24,7 +24,7 @@ export function Hoje({ concurso }: { concurso: Concurso }) {
           <p className="text-4xl font-extrabold tracking-tight">{nome(atual.materiaId)}</p>
           <p className="text-suave">{caminho(conteudos, atual.topicoId) && `${caminho(conteudos, atual.topicoId)}, `}{atual.minutos} minutos</p>
           <Timer key={`${atual.id}-${atual.minutos}`} chave={`timer-${atual.id}`} minutos={atual.minutos}
-            onConcluir={min => avancar(concurso.id, `${nome(atual.materiaId)}, ${min} min`)} onPular={() => avancar(concurso.id)} />
+            onConcluir={min => avancar(concurso.id, { texto: `${nome(atual.materiaId)}, ${min} min`, materiaId: atual.materiaId, minutos: min })} onPular={() => avancar(concurso.id)} />
           {proximos.length > 0 && <div className="flex flex-wrap items-center gap-3 border-t border-borda pt-3 text-sm text-suave">
             <span>Depois:</span>
             {proximos.map(b => <span key={b.id} className="flex items-center gap-1.5"><Ponto id={b.materiaId} />{nome(b.materiaId)}</span>)}

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Concurso } from '../../db/db'
 import { Ponto, botao, cartao, cor, link } from '../../shared/ui'
+import { HorasEstudadas } from './HorasEstudadas'
 import { hoje, useCiclo } from '../ciclo/repo'
 import { caminho, useConteudos } from '../materias/conteudos'
 import { aproveitamento } from '../questoes/calculo'
@@ -85,6 +86,8 @@ export function Dashboard({ concurso, ir }: { concurso: Concurso; ir: (aba: stri
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {numeros.map(([t, v, nota]) => <div key={t} className={cartao}><p className="text-sm text-suave">{t}</p><p className="text-3xl font-extrabold">{v}</p><p className="text-xs text-suave">{nota}</p></div>)}
       </div>
+
+      <HorasEstudadas tarefas={dados?.tarefas ?? []} materias={materias} />
 
       <div className="grid items-start gap-5 xl:grid-cols-3">
         <section className={cartao + ' space-y-3'}>

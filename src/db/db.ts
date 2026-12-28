@@ -5,7 +5,7 @@ export interface Materia { id: number; concursoId: number; nome: string }
 export interface Topico { id: number; concursoId: number; materiaId: number; nome: string; paiId?: number }
 
 export interface Bloco { id: number; concursoId: number; materiaId: number; minutos: number; ordem: number; topicoId?: number }
-export interface Tarefa { id: number; concursoId: number; data: string; texto: string; feita: number }
+export interface Tarefa { id: number; concursoId: number; data: string; texto: string; feita: number; materiaId?: number; minutos?: number }
 
 export interface Registro { topicoId?: number; id: number; concursoId: number; materiaId: number; data: string; modo: 'total' | 'questao'; descricao: string; penalidade: boolean; total: number; certas: number; erradas: number; respostas: string; gabarito: string }
 
