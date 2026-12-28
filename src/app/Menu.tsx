@@ -13,9 +13,9 @@ const grupos = [
     { aba: 'Dashboard', dica: 'Resumo do concurso', d: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z' },
   ] },
   { titulo: 'Estudar', itens: [
-    { aba: 'Hoje', dica: 'O que fazer agora', d: 'M12 3v2m0 14v2M3 12h2m14 0h2M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0' },
+    { aba: 'Meu dia', dica: 'O que fazer agora', d: 'M12 3v2m0 14v2M3 12h2m14 0h2M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0' },
     { aba: 'Ciclo', dica: 'Ordem das matérias', d: 'M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5' },
-    { aba: 'Revisões', dica: 'Semana e mês', d: 'M5 5h14v15H5zM5 10h14M9 3v4m6-4v4' },
+    { aba: 'Revisões', dica: 'O que revisar e quando', d: 'M5 5h14v15H5zM5 10h14M9 3v4m6-4v4' },
   ] },
   { titulo: 'Praticar', itens: [
     { aba: 'Questões', dica: 'Registrar e corrigir', d: 'm4 7 2 2 3-4M4 17l2 2 3-4M13 7h7M13 17h7' },

@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Concurso, type Revisao } from '../../db/db'
-import { caminho } from '../materias/conteudos'
 import { hoje } from '../ciclo/repo'
+import { caminho } from '../materias/conteudos'
 
 export const PADRAO = [1, 7, 30]
 export const LIMITE = 10
@@ -14,46 +14,50 @@ export function somarDias(data: string, n: number) {
 }
 const dias = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / 864e5)
 
-export const agendar = (c: Concurso, tipo: Revisao['tipo'], alvoId: number, inicio: string) =>
-  db.revisoes.bulkAdd((c.intervalos ?? PADRAO).map((n, i) => ({ concursoId: c.id, tipo, alvoId, etapa: i + 1, data: somarDias(inicio, n), feitaEm: '' })))
-
-/** Agenda erros novos e apaga revisões de tópicos ou erros excluídos. */
-const sincronizar = (c: Concurso) =>
-  db.transaction('rw', db.revisoes, db.erros, db.topicos, async () => {
-    const revisoes = await db.revisoes.where({ concursoId: c.id }).toArray()
-    const erros = await db.erros.where({ concursoId: c.id }).toArray()
-    const topicos = await db.topicos.where({ concursoId: c.id }).toArray()
-    const existe = (r: Revisao) => (r.tipo === 'erro' ? erros : topicos).some(x => x.id === r.alvoId)
-    await db.revisoes.bulkDelete(revisoes.filter(r => !existe(r)).map(r => r.id))
-    for (const e of erros)
-      if (!revisoes.some(r => r.tipo === 'erro' && r.alvoId === e.id)) await agendar(c, 'erro', e.id, e.criadoEm)
+/** Agenda uma matéria, conteúdo ou tópico. Reagendar substitui só o que ainda está pendente. */
+export const agendar = (c: Concurso, tipo: 'materia' | 'topico', alvoId: number, inicio: string) =>
+  db.transaction('rw', db.revisoes, async () => {
+    await db.revisoes.where({ concursoId: c.id }).filter(r => r.tipo === tipo && r.alvoId === alvoId && !r.feitaEm).delete()
+    await db.revisoes.bulkAdd((c.intervalos ?? PADRAO).map((n, i) => ({ concursoId: c.id, tipo, alvoId, etapa: i + 1, data: somarDias(inicio, n), feitaEm: '' })))
   })
 
-/** Conclui a revisão; se atrasou, empurra as próximas etapas pelo mesmo número de dias. */
+/** Apaga agendamentos antigos de questões avulsas e de itens excluídos. */
+const limpar = (concursoId: number) =>
+  db.transaction('rw', db.revisoes, db.topicos, db.materias, async () => {
+    const topicos = await db.topicos.where({ concursoId }).toArray()
+    const materias = await db.materias.where({ concursoId }).toArray()
+    await db.revisoes.where({ concursoId }).filter(r => !(r.tipo === 'materia' ? materias : r.tipo === 'topico' ? topicos : []).some(x => x.id === r.alvoId)).delete()
+  })
+
 export const concluir = (r: Revisao) =>
   db.transaction('rw', db.revisoes, async () => {
     const atraso = Math.max(0, dias(r.data, hoje()))
-    const proximas = (await db.revisoes.where({ concursoId: r.concursoId }).toArray())
-      .filter(x => x.tipo === r.tipo && x.alvoId === r.alvoId && x.etapa > r.etapa && !x.feitaEm)
+    const proximas = await db.revisoes.where({ concursoId: r.concursoId })
+      .filter(x => x.tipo === r.tipo && x.alvoId === r.alvoId && x.etapa > r.etapa && !x.feitaEm).toArray()
     for (const p of proximas) await db.revisoes.update(p.id, { data: somarDias(p.data, atraso) })
     await db.revisoes.update(r.id, { feitaEm: hoje() })
   })
 
 export function useRevisoes(c: Concurso) {
-  useEffect(() => { sincronizar(c) }, [c.id])
+  useEffect(() => { limpar(c.id) }, [c.id])
   return useLiveQuery(async () => {
-    const [revisoes, erros, topicos, materias] = await Promise.all(
-      [db.revisoes, db.erros, db.topicos, db.materias].map(t => (t as typeof db.revisoes).where({ concursoId: c.id }).toArray())) as any[]
-    return (revisoes as Revisao[]).flatMap(r => {
-      const alvo = (r.tipo === 'erro' ? erros : topicos).find((x: any) => x.id === r.alvoId)
-      if (!alvo) return []
-      return [{ ...r,
-        materiaId: alvo.materiaId as number,
-        topicoId: (r.tipo === 'erro' ? alvo.topicoId : alvo.id) as number | undefined,
-        conteudo: caminho(topicos, r.tipo === 'erro' ? alvo.topicoId : alvo.id),
-        materia: (materias.find((m: any) => m.id === alvo.materiaId)?.nome ?? '') as string,
-        titulo: (r.tipo === 'erro' ? alvo.identificador || alvo.enunciado.slice(0, 60) || 'Erro sem título' : caminho(topicos, alvo.id)) as string,
-        detalhe: (r.tipo === 'erro' ? [alvo.enunciado, alvo.explicacao, alvo.revisao].filter(Boolean).join('\n\n') : '') as string }]
+    const concursoId = c.id
+    const revisoes = await db.revisoes.where({ concursoId }).toArray()
+    const erros = await db.erros.where({ concursoId }).toArray()
+    const topicos = await db.topicos.where({ concursoId }).toArray()
+    const materias = await db.materias.where({ concursoId }).toArray()
+    return revisoes.flatMap(r => {
+      const topico = r.tipo === 'topico' ? topicos.find(t => t.id === r.alvoId) : undefined
+      const materiaId = r.tipo === 'materia' ? r.alvoId : topico?.materiaId
+      const materia = materias.find(m => m.id === materiaId)
+      if (!materia) return []
+      const ids = new Set(topicos.filter(t => t.id === topico?.id || t.paiId === topico?.id).map(t => t.id))
+      const ligados = erros.filter(e => topico ? ids.has(e.topicoId ?? 0) : e.materiaId === materia.id)
+      return [{ ...r, materiaId: materia.id, materia: materia.nome,
+        titulo: topico ? caminho(topicos, topico.id) : materia.nome,
+        nivel: !topico ? 'Matéria' : topico.paiId ? 'Tópico' : 'Conteúdo',
+        detalhe: ligados.map(e => `• ${[e.identificador, e.enunciado, e.explicacao, e.revisao].filter(Boolean).join(' | ')}`).join('\n'),
+        erros: ligados.length }]
     }).sort((a, b) => a.data.localeCompare(b.data))
   }, [c.id]) ?? []
 }

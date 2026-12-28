@@ -18,7 +18,7 @@ export function Dashboard({ concurso, ir }: { concurso: Concurso; ir: (aba: stri
     erros: await db.erros.where({ concursoId: concurso.id }).toArray(),
   }), [concurso.id])
   const registros = dados?.registros ?? [], erros = dados?.erros ?? []
-  const tarefas = (dados?.tarefas ?? []).filter(t => t.data === dia || !t.feita)
+  const tarefas = (dados?.tarefas ?? []).filter(t => t.data === dia || (!t.feita && t.data < dia))
   const pendentes = new Set(revisoes.filter(r => !r.feitaEm && r.data <= dia).map(r => r.tipo + r.alvoId)).size
 
   const semana = Array.from({ length: 7 }, (_, i) => somarDias(dia, i - 6))
@@ -43,8 +43,8 @@ export function Dashboard({ concurso, ir }: { concurso: Concurso; ir: (aba: stri
   const semBackup = Date.now() - Number(localStorage.getItem('ultimoBackup') ?? 0) > 7 * 864e5
 
   const plano = [
-    { texto: 'Revisões para hoje', n: pendentes, aba: 'Hoje' },
-    { texto: 'Tarefas pendentes', n: tarefas.filter(t => !t.feita).length, aba: 'Hoje' },
+    { texto: 'Revisões para hoje', n: pendentes, aba: 'Meu dia' },
+    { texto: 'Tarefas pendentes', n: tarefas.filter(t => !t.feita).length, aba: 'Meu dia' },
   ]
   const numeros = [
     ['Questões em 7 dias', naSemana, anterior ? `${naSemana >= anterior ? '+' : ''}${naSemana - anterior} que nos 7 anteriores` : 'sem período anterior'],
@@ -68,7 +68,7 @@ export function Dashboard({ concurso, ir }: { concurso: Concurso; ir: (aba: stri
           <p className="text-3xl font-extrabold">{atual ? nome(atual.materiaId) : 'Monte seu ciclo'}</p>
           {atual && <p className="text-suave">{caminho(conteudos, atual.topicoId) && `${caminho(conteudos, atual.topicoId)}, `}{atual.minutos} minutos</p>}
           <div className="flex flex-wrap gap-2">
-            <button className={botao} onClick={() => ir(atual ? 'Hoje' : 'Ciclo')}>{atual ? 'Começar a estudar' : 'Montar ciclo'}</button>
+            <button className={botao} onClick={() => ir(atual ? 'Meu dia' : 'Ciclo')}>{atual ? 'Começar a estudar' : 'Montar ciclo'}</button>
             <button className={link} onClick={() => ir('Questões')}>Registrar questões</button>
             <button className={link} onClick={() => ir('Caderno de erros')}>Anotar erro</button>
           </div>

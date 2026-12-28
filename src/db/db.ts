@@ -11,7 +11,7 @@ export interface Registro { topicoId?: number; id: number; concursoId: number; m
 
 export interface Erro { topicoId?: number; id: number; concursoId: number; materiaId: number; identificador: string; enunciado: string; motivo: string; explicacao: string; revisao: string; origem: string; criadoEm: string }
 
-export interface Revisao { id: number; concursoId: number; tipo: 'topico' | 'erro'; alvoId: number; etapa: number; data: string; feitaEm: string }
+export interface Revisao { id: number; concursoId: number; tipo: 'topico' | 'materia' | 'erro'; alvoId: number; etapa: number; data: string; feitaEm: string }
 
 export const db = new Dexie('estudos') as Dexie & {
   concursos: EntityTable<Concurso, 'id'>

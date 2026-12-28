@@ -26,7 +26,7 @@ export function RevisoesHoje({ concurso }: { concurso: Concurso }) {
           <span className="mt-1.5"><Ponto id={r.materiaId} /></span>
           <details className="min-w-0 flex-1 text-sm">
             <summary><b>{r.titulo}</b> <span className="text-suave">{r.materia}, {r.etapa}ª revisão{r.data < dia && ', atrasada'}</span></summary>
-            <p className="mt-2 whitespace-pre-wrap">{r.detalhe || 'Releia seu material sobre este tópico.'}</p>
+            <p className="mt-2 whitespace-pre-wrap">{r.detalhe || 'Releia seu material sobre este assunto.'}</p>
           </details>
           <button className={link} onClick={() => concluir(r)}>Revisei</button>
         </div>
