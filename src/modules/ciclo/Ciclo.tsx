@@ -22,7 +22,7 @@ export function Ciclo({ concurso }: { concurso: Concurso }) {
         <p className="text-sm text-suave">É uma fila de matérias que se repete, sem dia fixo. Se você não estudar hoje, nada atrasa: amanhã continua de onde parou.</p>
         <ol className="grid gap-3 text-sm sm:grid-cols-3">
           {[['1. Monte a fila', 'Adicione as matérias e o tempo de cada uma. As mais importantes podem aparecer mais vezes.'],
-            ['2. Estude a atual', 'Na tela Hoje, inicie o cronômetro. Ao terminar, clique em "Concluir bloco".'],
+            ['2. Estude a atual', 'Na tela Meu dia, inicie o cronômetro. Ao terminar, clique em "Concluir bloco".'],
             ['3. Repita', 'A próxima assume o lugar. Depois da última, o ciclo volta para a primeira.']].map(([t, d]) =>
             <li key={t} className="rounded-xl bg-fundo p-3"><b>{t}</b><p className="text-suave">{d}</p></li>)}
         </ol>

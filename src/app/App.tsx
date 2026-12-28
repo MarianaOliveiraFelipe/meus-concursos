@@ -42,14 +42,14 @@ export function App() {
   return (
     <div className="min-h-screen md:flex">
       <Menu recolhido={!menu} abrir={() => mostrar(true)} ativos={ativos} atual={atual} tela={tela} ir={ir} fechar={() => mostrar(false)}
-        criar={async nome => { await criar(nome); setTela({ aba: 'Hoje' }) }} />
+        criar={async nome => { await criar(nome); setTela({ aba: 'Meu dia' }) }} />
       <main className="min-w-0 flex-1 space-y-5 p-5 md:px-10 md:py-8">
         <div>
           <p className="text-sm font-medium text-suave">{atual.nome}, {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="text-2xl font-bold">{aba}</h1>
         </div>
         {aba === 'Dashboard' && <Dashboard key={atual.id} concurso={atual} ir={aba => setTela({ aba })} />}
-        {aba === 'Hoje' && <Hoje key={atual.id} concurso={atual} />}
+        {aba === 'Meu dia' && <Hoje key={atual.id} concurso={atual} />}
         {aba === 'Ciclo' && <Ciclo key={atual.id} concurso={atual} />}
         {aba === 'Questões' && <Questoes key={atual.id} concurso={atual} anotar={rascunho => setTela({ aba: 'Caderno de erros', rascunho })} />}
         {aba === 'Caderno de erros' && <Erros key={`${atual.id}-${tela.rascunho?.origem}`} concurso={atual} rascunho={tela.rascunho} />}
