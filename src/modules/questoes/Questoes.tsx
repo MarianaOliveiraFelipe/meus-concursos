@@ -1,30 +1,15 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Concurso, type Registro } from '../../db/db'
-import { Icone, Ponto, botao, campo, cartao, confirmar, link } from '../../shared/ui'
+import { botao, campo, cartao, link } from '../../shared/ui'
 import type { Rascunho } from '../erros/Erros'
-import { SeletorConteudo, caminho, useConteudos } from '../materias/conteudos'
+import { useConteudos } from '../materias/conteudos'
 import { hoje } from '../ciclo/repo'
-import { aproveitamento, corrigir, limparGabarito, limparRespostas, situacao } from './calculo'
+import { Grade, tons } from './Grade'
+import { Historico } from './Historico'
+import { aproveitamento, corrigir, limparGabarito, limparRespostas } from './calculo'
 
 const vazio = () => ({ id: 0, materiaId: 0, topicoId: 0, data: hoje(), modo: 'total' as Registro['modo'], descricao: '', penalidade: false, feitas: '', certas: '', respostas: '', gabarito: '' })
-const tons = { certa: 'bg-emerald-600 text-white', errada: 'bg-red-600 text-white', branca: 'border border-borda text-suave', pendente: 'border border-acento text-acento' }
-const data = (d: string) => d.split('-').reverse().join('/')
-
-const Grade = ({ respostas, gabarito }: { respostas: string; gabarito: string }) => (
-  <div className="flex flex-wrap gap-1.5">
-    {[...respostas].map((r, i) => {
-      const s = situacao(r, gabarito[i])
-      return (
-        <span key={i} title={`Questão ${i + 1}: ${s}`} className={'flex w-11 flex-col items-center rounded-lg py-1 ' + tons[s]}>
-          <span className="text-[10px] opacity-80">{i + 1}</span>
-          <span className="text-sm font-bold">{r === '-' ? '–' : r}</span>
-          <span className="h-4 text-[10px]">{s === 'errada' ? `era ${gabarito[i]}` : ''}</span>
-        </span>
-      )
-    })}
-  </div>
-)
 
 const Legenda = () => (
   <div className="flex flex-wrap gap-3 text-xs text-suave">
@@ -48,14 +33,15 @@ const Campo = ({ rotulo, children }: { rotulo: string; children: React.ReactNode
 )
 
 export function Questoes({ concurso, anotar }: { concurso: Concurso; anotar: (r: Rascunho) => void }) {
-  const anotados = useLiveQuery(async () => new Set((await db.erros.where({ concursoId: concurso.id }).toArray()).map(e => e.origem)), [concurso.id])
   const materias = useLiveQuery(() => db.materias.where({ concursoId: concurso.id }).toArray(), [concurso.id]) ?? []
   const registros = useLiveQuery(async () =>
     (await db.registros.where({ concursoId: concurso.id }).toArray()).sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id), [concurso.id]) ?? []
   const [f, setF] = useState(vazio)
   const conteudos = useConteudos(concurso.id)
   const [erro, setErro] = useState('')
-  const mudar = (parte: Partial<ReturnType<typeof vazio>>) => { setF(atual => ({ ...atual, ...parte })); setErro('') }
+  const [aba, setAba] = useState<'registrar' | 'historico'>('registrar')
+  const [salvo, setSalvo] = useState(false)
+  const mudar = (parte: Partial<ReturnType<typeof vazio>>) => { setF(atual => ({ ...atual, ...parte })); setErro(''); setSalvo(false) }
 
   const deHoje = registros.filter(r => r.data === hoje())
   const soma = (k: 'total' | 'certas' | 'erradas') => deHoje.reduce((s, r) => s + r[k], 0)
@@ -76,12 +62,14 @@ export function Questoes({ concurso, anotar }: { concurso: Concurso; anotar: (r:
     }
     if (f.id) await db.registros.update(f.id, registro)
     else await db.registros.add(registro)
+    setSalvo(true)
     setF({ ...vazio(), materiaId: f.materiaId, modo: f.modo, penalidade: f.penalidade })
   }
 
   const editar = (r: Registro) => {
     setF({ ...r, topicoId: r.topicoId ?? 0, feitas: String(r.total), certas: String(r.certas) })
     setErro('')
+    setAba('registrar')
     window.scrollTo({ top: 0 })
   }
 
@@ -93,10 +81,17 @@ export function Questoes({ concurso, anotar }: { concurso: Concurso; anotar: (r:
         ))}
       </div>
 
+      <div className="flex gap-2">
+        {([['registrar', 'Registrar'], ['historico', `Histórico (${registros.length})`]] as const).map(([v, t]) =>
+          <button key={v} aria-pressed={aba === v} onClick={() => setAba(v)} className={link + ' aria-pressed:border-acento aria-pressed:bg-acento aria-pressed:text-white'}>{t}</button>)}
+      </div>
+
+      {aba === 'registrar' && <>
+      {salvo && <p role="status" className="text-sm font-semibold text-acento">Registro salvo. Veja no Histórico.</p>}
       <form onSubmit={salvar} className={cartao + ' space-y-4'}>
         <h2 className="text-lg font-semibold">{f.id ? 'Editar registro' : 'Registrar questões'}</h2>
 
-        <Passo n={1} titulo="Sobre o que foram as questões?" ajuda="Escolha a matéria e o dia. A fonte ajuda a lembrar de onde vieram.">
+        <Passo n={1} titulo="Sobre o que foram as questões?" ajuda="Escolha a matéria e o dia. Conteúdo e tópico são opcionais.">
           <div className="flex flex-wrap gap-3">
             <Campo rotulo="Matéria">
               <select className={campo} value={f.materiaId || ''} onChange={e => mudar({ materiaId: Number(e.target.value), topicoId: 0 })}>
@@ -104,9 +99,28 @@ export function Questoes({ concurso, anotar }: { concurso: Concurso; anotar: (r:
                 {materias.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
               </select>
             </Campo>
-            <Campo rotulo="Conteúdo"><SeletorConteudo lista={conteudos} materiaId={f.materiaId} valor={f.topicoId} onChange={topicoId => mudar({ topicoId })} /></Campo>
+            {(() => {
+              // topicoId guarda o conteúdo ou, se escolhido, o tópico dentro dele.
+              const escolhido = conteudos.find(t => t.id === f.topicoId)
+              const conteudoId = escolhido?.paiId ?? escolhido?.id ?? 0
+              const doConteudo = conteudos.filter(t => t.materiaId === f.materiaId && !t.paiId)
+              const topicos = conteudos.filter(t => !!conteudoId && t.paiId === conteudoId)
+              return <>
+                <Campo rotulo="Conteúdo (opcional)">
+                  <select className={campo} value={conteudoId} disabled={!doConteudo.length} onChange={e => mudar({ topicoId: Number(e.target.value) })}>
+                    <option value={0}>{doConteudo.length ? 'Nenhum' : 'Sem conteúdos'}</option>
+                    {doConteudo.map(t => <option key={t.id} value={t.id}>{t.nome}</option>)}
+                  </select>
+                </Campo>
+                <Campo rotulo="Tópico (opcional)">
+                  <select className={campo} value={escolhido?.paiId ? escolhido.id : 0} disabled={!topicos.length} onChange={e => mudar({ topicoId: Number(e.target.value) || conteudoId })}>
+                    <option value={0}>{!conteudoId ? 'Escolha o conteúdo' : topicos.length ? 'Todos' : 'Sem tópicos'}</option>
+                    {topicos.map(t => <option key={t.id} value={t.id}>{t.nome}</option>)}
+                  </select>
+                </Campo>
+              </>
+            })()}
             <Campo rotulo="Data"><input type="date" className={campo} value={f.data} onChange={e => mudar({ data: e.target.value })} /></Campo>
-            <Campo rotulo="Fonte ou assunto (opcional)"><input className={campo} value={f.descricao} onChange={e => mudar({ descricao: e.target.value })} placeholder="Prova 2025, crase" /></Campo>
           </div>
         </Passo>
 
@@ -146,35 +160,9 @@ export function Questoes({ concurso, anotar }: { concurso: Concurso; anotar: (r:
         </Passo>
       </form>
 
-      <h2 className="text-lg font-semibold">Histórico</h2>
-      {registros.length === 0 && <p className="text-sm text-suave">Seus registros salvos aparecem aqui.</p>}
-      <ul className="space-y-2">
-        {registros.map(r => (
-          <li key={r.id} className={cartao + ' space-y-2'}>
-            <div className="flex items-center gap-2">
-              <Ponto id={r.materiaId} />
-              <span className="flex-1 font-semibold">{materias.find(m => m.id === r.materiaId)?.nome}</span>
-              <span className="text-sm text-suave">{data(r.data)}</span>
-              <Icone nome="editar" rotulo="Editar" onClick={() => editar(r)} />
-              <Icone nome="excluir" rotulo="Excluir" onClick={async () => { if (await confirmar('Excluir este registro?')) db.registros.delete(r.id) }} />
-            </div>
-            <p className="text-sm text-suave">
-              {caminho(conteudos, r.topicoId) && `${caminho(conteudos, r.topicoId)}. `}{r.descricao && `${r.descricao}. `}{r.certas} certas e {r.erradas} erradas de {r.total} ({aproveitamento(r.certas, r.erradas)})
-              {r.penalidade && `. Nota líquida: ${r.certas - r.erradas}`}
-            </p>
-            {r.modo === 'questao' && <Grade respostas={r.respostas} gabarito={r.gabarito} />}
-            <div className="flex flex-wrap gap-2">
-              {[...r.respostas].map((resposta, i) => {
-                if (situacao(resposta, r.gabarito[i]) !== 'errada') return null
-                const origem = `${r.id}-${i}`
-                return anotados?.has(origem)
-                  ? <span key={i} className="self-center text-sm text-suave">Questão {i + 1} já está no caderno</span>
-                  : <button key={i} className={link} onClick={() => anotar({ materiaId: r.materiaId, topicoId: r.topicoId, origem, identificador: `${r.descricao || data(r.data)}, questão ${i + 1}` })}>Anotar questão {i + 1} no caderno</button>
-              })}
-            </div>
-          </li>
-        ))}
-      </ul>
+      </>}
+
+      {aba === 'historico' && <Historico concurso={concurso} materias={materias} registros={registros} editar={editar} anotar={anotar} />}
     </div>
   )
 }
