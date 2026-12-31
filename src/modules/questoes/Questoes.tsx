@@ -81,10 +81,14 @@ export function Questoes({ concurso, anotar }: { concurso: Concurso; anotar: (r:
         ))}
       </div>
 
-      <div className="flex gap-2">
-        {([['registrar', 'Registrar'], ['historico', `Histórico (${registros.length})`]] as const).map(([v, t]) =>
-          <button key={v} aria-pressed={aba === v} onClick={() => setAba(v)} className={link + ' aria-pressed:border-acento aria-pressed:bg-acento aria-pressed:text-white'}>{t}</button>)}
-      </div>
+      <nav className="grid grid-cols-2 gap-1 rounded-2xl border border-borda bg-painel p-1.5" aria-label="Menu de questões">
+        {([['registrar', 'Registrar', 'Anotar questões feitas'], ['historico', `Histórico (${registros.length})`, 'Consultar e filtrar']] as const).map(([v, t, dica]) => (
+          <button key={v} aria-current={aba === v} onClick={() => setAba(v)} className="rounded-xl px-2 py-2.5 text-center hover:bg-fundo aria-[current=true]:bg-acento aria-[current=true]:text-white">
+            <span className="block text-sm font-bold">{t}</span>
+            <span className="hidden text-xs opacity-70 sm:block">{dica}</span>
+          </button>
+        ))}
+      </nav>
 
       {aba === 'registrar' && <>
       {salvo && <p role="status" className="text-sm font-semibold text-acento">Registro salvo. Veja no Histórico.</p>}

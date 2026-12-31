@@ -1,6 +1,7 @@
 import { db } from '../../db/db'
 import { Ponto, botao, cartao, cor, link } from '../../shared/ui'
 import { hoje } from '../ciclo/repo'
+import { usePagina } from '../../shared/paginacao'
 import { concluir, somarDias, type Item } from './repo'
 
 const data = (d: string, o: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit' }) => new Date(d + 'T12:00').toLocaleDateString('pt-BR', o)
@@ -12,6 +13,9 @@ export function ParaFazer({ todas, agendar }: { todas: Item[]; agendar: () => vo
   const feitas = todas.filter(r => r.feitaEm === dia)
   const proximas = todas.filter(r => !r.feitaEm && r.data > dia && r.data <= somarDias(dia, 7))
   const total = agora.length + feitas.length
+  const pAgora = usePagina(agora, 5)
+  const pFeitas = usePagina(feitas, 5)
+  const pProximas = usePagina(proximas, 8)
   const numeros = [
     ['Atrasadas', agora.filter(r => r.data < dia).length, 'text-red-600'],
     ['Para hoje', agora.filter(r => r.data === dia).length, 'text-acento'],
@@ -40,7 +44,7 @@ export function ParaFazer({ todas, agendar }: { todas: Item[]; agendar: () => vo
               <button className={link} onClick={agendar}>Agendar o que estudei</button>
             </div>
           )}
-          {agora.map(r => (
+          {pAgora.itens.map(r => (
             <article key={r.id} className={cartao + ' space-y-3 border-l-4'} style={{ borderLeftColor: cor(r.materiaId) }}>
               <div className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 flex-1">
@@ -57,27 +61,30 @@ export function ParaFazer({ todas, agendar }: { todas: Item[]; agendar: () => vo
               {r.erros > 0 && <details className="border-t border-borda pt-2 text-sm"><summary className="font-medium text-acento">Rever {r.erros === 1 ? '1 erro' : `${r.erros} erros`} deste assunto</summary><p className="mt-2 whitespace-pre-wrap">{r.detalhe}</p></details>}
             </article>
           ))}
-          {feitas.map(r => (
+          {pAgora.barra}
+          {pFeitas.itens.map(r => (
             <p key={r.id} className="flex items-center gap-2 px-2 text-sm text-suave"><span className="text-emerald-600">✓</span><span className="flex-1 line-through">{r.titulo}</span>
               <button className="underline" onClick={() => db.revisoes.update(r.id, { feitaEm: '' })}>Desfazer</button></p>
           ))}
+          {pFeitas.barra}
         </section>
 
         <section className={cartao + ' space-y-4'}>
           <h2 className="text-lg font-bold">Vem por aí</h2>
           {proximas.length === 0 && <p className="text-sm text-suave">Nada nos próximos 7 dias.</p>}
-          {[...new Set(proximas.map(r => r.data))].map(d => (
+          {[...new Set(pProximas.itens.map(r => r.data))].map(d => (
             <div key={d} className="flex gap-3">
               <div className="w-12 shrink-0 rounded-xl bg-fundo py-1 text-center">
                 <p className="text-xs text-suave">{data(d, { weekday: 'short' })}</p><p className="text-lg font-extrabold">{+d.slice(8)}</p>
               </div>
               <ul className="min-w-0 flex-1 space-y-1.5 text-sm">
-                {proximas.filter(r => r.data === d).map(r => (
+                {pProximas.itens.filter(r => r.data === d).map(r => (
                   <li key={r.id} className="flex items-start gap-2"><span className="mt-1"><Ponto id={r.materiaId} /></span><span><b>{r.titulo}</b> <span className="text-suave">({r.etapa}ª)</span></span></li>
                 ))}
               </ul>
             </div>
           ))}
+          {pProximas.barra}
         </section>
       </div>
     </div>

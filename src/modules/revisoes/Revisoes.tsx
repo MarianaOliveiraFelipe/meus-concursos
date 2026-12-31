@@ -5,11 +5,11 @@ import { hoje } from '../ciclo/repo'
 import { useConteudos } from '../materias/conteudos'
 import { PADRAO, agendar, somarDias, useRevisoes, type Item } from './repo'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Agendados } from './Agendados'
+import { Agendados, Ritmo } from './Agendados'
+import { usePagina } from '../../shared/paginacao'
 import { ParaFazer } from './ParaFazer'
 
 const data = (d: string, o: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit' }) => new Date(d + 'T12:00').toLocaleDateString('pt-BR', o)
-const marcado = ' aria-pressed:border-acento aria-pressed:bg-acento aria-pressed:text-white'
 
 function Linha({ r }: { r: Item }) {
   return (
@@ -41,6 +41,8 @@ export function Revisoes({ concurso }: { concurso: Concurso }) {
   const vistos = new Set<string>()
   const agora = todas.filter(r => !r.feitaEm && r.data <= dia && !vistos.has(r.tipo + r.alvoId) && !!vistos.add(r.tipo + r.alvoId))
 
+  const doDia = usePagina(todas.filter(r => r.data === ref), 6)
+
   const inicio = mensal ? ref.slice(0, 8) + '01' : ref
   const recuo = (new Date(inicio + 'T12:00').getDay() + 6) % 7
   const total = mensal ? Math.ceil((recuo + new Date(+ref.slice(0, 4), +ref.slice(5, 7), 0).getDate()) / 7) * 7 : 7
@@ -61,10 +63,14 @@ export function Revisoes({ concurso }: { concurso: Concurso }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-2">
-        {[['fazer', `Para fazer (${agora.length})`], ['agendar', '+ Agendar'], ['calendario', 'Calendário']].map(([v, t]) =>
-          <button key={v} aria-pressed={aba === v} className={link + marcado} onClick={() => setAba(v)}>{t}</button>)}
-      </div>
+      <nav className="grid grid-cols-3 gap-1 rounded-2xl border border-borda bg-painel p-1.5" aria-label="Menu de revisões">
+        {[['fazer', 'Para fazer', 'O que revisar agora'], ['agendar', 'Agendar', 'Programar o que estudei'], ['calendario', 'Calendário', 'Semana e mês']].map(([v, t, dica]) => (
+          <button key={v} aria-current={aba === v} onClick={() => setAba(v)} className="rounded-xl px-2 py-2.5 text-center hover:bg-fundo aria-[current=true]:bg-acento aria-[current=true]:text-white">
+            <span className="block text-sm font-bold">{t}{v === 'fazer' && agora.length > 0 && ` (${agora.length})`}</span>
+            <span className="hidden text-xs opacity-70 sm:block">{dica}</span>
+          </button>
+        ))}
+      </nav>
 
       {aba === 'fazer' && <ParaFazer todas={todas} agendar={() => setAba('agendar')} />}
 
@@ -75,6 +81,7 @@ export function Revisoes({ concurso }: { concurso: Concurso }) {
           {Escolha({ n: 2, rotulo: 'Conteúdo (opcional)', valor: conteudoId, opcoes: conteudos.filter(t => t.materiaId === materiaId && !t.paiId), todos: 'A matéria toda', onChange: id => { setConteudo(id); setTopico(0) } })}
           {Escolha({ n: 3, rotulo: 'Tópico (opcional)', valor: topicoId, opcoes: conteudos.filter(t => !!conteudoId && t.paiId === conteudoId), todos: 'O conteúdo todo', onChange: setTopico })}
           <label className="flex flex-col gap-1 text-sm font-medium">4. Quando estudou<input type="date" className={campo} value={quando} onChange={e => setQuando(e.target.value || dia)} /></label>
+          <Ritmo concurso={concurso} />
           <p className="rounded-xl bg-fundo p-3 text-sm">Revisões em: <b>{(concurso.intervalos ?? PADRAO).map(n => data(somarDias(quando, n))).join(', ')}</b></p>
           <button className={botao} disabled={!materiaId} onClick={async () => {
             const alvo = topicoId || conteudoId
@@ -106,7 +113,8 @@ export function Revisoes({ concurso }: { concurso: Concurso }) {
           })}
         </div>
         <h2 className="font-semibold">{data(ref, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-        <ul className="space-y-2">{todas.filter(r => r.data === ref).map(r => <Linha key={r.id} r={r} />)}</ul>
+        <ul className="space-y-2">{doDia.itens.map(r => <Linha key={r.id} r={r} />)}</ul>
+        {doDia.barra}
         {!todas.some(r => r.data === ref) && <p className="text-sm text-suave">Nenhuma revisão neste dia.</p>}
       </>}
     </div>
